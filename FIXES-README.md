@@ -37,3 +37,42 @@
 - **14 nayi commands**: .afk .remind .note .notes .delnote .couple .hug .slap .pat .highfive .poke .salute .riddle .flagquiz
 - Kul commands: **380**
 - Pack 3: 22 aur commands (.horoscope .babyname .emojiquiz .scramble .mathquiz .thisorthat .neverhaveiever .tonguetwister .nickname .hash .lorem .color .weekday .leapyear .discount .zakat .sortwords .shuffle .timestamp .ramadan .eid .islamicmonths) — kul **402**
+
+## v6 (Nov 29, 2026)
+- **Antidelete** — delete hua message ab poora dikhta hai (text, caption, poll, contact, location); photo / video / voice / sticker wapis "You" chat me aate hain
+- **.drama** — ab seedha VIDEO bhejta hai (sahi episode number dhoondta hai, promo/teaser skip). 95MB se bari episode mp4 document ban kar aati hai. Links ke liye: `.drama list <naam>`
+- **Commands ki ginti** — menu / alive / list / botstats sab ek hi sahi live ginti dikhate hain (lib/cmdcount.js)
+- **Auto-react** — owner ke apne messages par bhi react (bot ke apne replies par nahi), commands par double react nahi
+- **.tts** (nayi) — text ko larki ki awaz me voice note: `.tts professor` · aliases: .say .bolo .voice .awaz · `.tts --en Hello`
+- **Anime** (.neko .waifu .konachan .random) — 3-4 backup servers, ek band ho to doosra
+- **.fancy** — kisi message ko reply kar ke sirf `.fancy` bhi chalta hai
+- **.github** — ab aapka repo (Config Var REPO) dikhata hai, crash fix
+
+## v7 (Nov 30, 2026) — Apna bot apni marzi se
+- `.setbotname <naam>` — bot ka naam (menu, footer "Powered by ...", sab jagah)
+- `.setbotdesc <text>` — menu / alive me description (group ke liye `.setdesc` alag hai)
+- `.setbotdp` — photo ko reply kar ke: menu / replies ki photo
+- `.setownername <naam>` — menu / alive me owner ka naam
+- `.botsettings` — sab settings dekho · `.resetbot name|desc|dp|owner|all`
+- Har connected number ki apni settings (MongoDB me save)
+
+## v8
+- Menu ke neeche ab: "hatters ki baji ka crush 🫶🏻 ᑭᖇOᖴESSOᖇ ²⁹ ᗰᗪ on top 🌚🚩" (Railway Variable MENU_TAGLINE se badal sakte hain)
+
+## v9 — 18 nayi commands
+- 🕌 Islamic: `.namaz <shehar>` `.sehri <shehar>` `.qibla <shehar>` `.ayat [2:255]` `.surah <no/naam>` `.hadith [no]`
+- 👥 Group: `.welcomecard on/off/test` (photo welcome/goodbye card) `.setgpp` `.revoke` `.disappear 24h/7d/90d/off` `.inactive`
+- 📥 Download: `.twitter <link>` `.threads <link>` `.spotify <link/naam>` `.tiktokmp3 <link>`
+- 🎮 Games: `.ttt @dost` (ya bot ke saath) `.hangman` `.who <sawal>`
+- Nayi dependency: opentype.js (welcome card) — fonts: media/fonts/
+
+## v10
+- Welcome card: group ka naam hata diya, card par ab BOT ki DP (.setbotdp wali, warna default). Card sirf .welcomecard on karne par.
+
+## v11 — 500 commands
+- Menu song: media/menu-song.mp3 (aapka gaana)
+- 💞 39 reaction GIF commands (.kiss .cuddle .handhold .peck .blush .wink .glomp .dance .cry ...)
+- 💍 Love: .propose .marry .divorce .crush .date .lovenote .missyou .sorry
+- 📊 13 rate commands (.cuterate .hotrate .smartrate .sigmarate ...)
+- ✨ .smallcaps .bubble .square .strike .underline · 🧰 .urlencode .urldecode .tohex .fromhex .yesno
+- 🕌 .durood .istighfar .ayatulkursi

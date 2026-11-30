@@ -181,6 +181,9 @@ module.exports = {
      * Khali string ('') kar dein to footer band ho jayega.
      * @type {string}
      */
+    // Menu ke bilkul neeche wali line (purane "📢 Channel Join Karein: link" ki jagah)
+    // Railway Variable MENU_TAGLINE se badal sakte hain; khali chhorein to line nahi aayegi.
+    MENU_TAGLINE: process.env.MENU_TAGLINE !== undefined ? process.env.MENU_TAGLINE : 'hatters ki baji ka crush 🫶🏻 ᑭᖇOᖴESSOᖇ ²⁹ ᗰᗪ on top 🌚🚩',
     FOOTER_TEXT: process.env.FOOTER_TEXT !== undefined ? process.env.FOOTER_TEXT : '> *Powered by PROFESSOR²⁹ MD*',
 
     // ═══════════════════════════════════════════

@@ -235,8 +235,10 @@ async function getCachedUserConfig(botNumber) {
 // footer khud lag jata hai. Purani "Powered by ..." lines hata kar ek hi
 // saaf footer lagaya jata hai, taake do dafa na aaye.
 const FOOTER_LINE_RE = /^[\s>*_~©💖⚡🧠🌸•\-]*(©\s*)?(powered\s*by|ᴘᴏᴡᴇʀᴇᴅ\s*ʙʏ|made\s*with)(?=[\s:*_]|$).*$/gimu;
-function applyFooter(text) {
-    const footer = config.FOOTER_TEXT;
+function applyFooter(text, conn) {
+    // .setbotname kiya ho to footer me USI bot ka naam aata hai
+    const customName = conn && conn.brand && conn.brand.botName;
+    const footer = config.FOOTER_TEXT ? (customName ? `> *Powered by ${customName}*` : config.FOOTER_TEXT) : '';
     if (!footer || typeof text !== 'string') return text;
     let body = text.replace(FOOTER_LINE_RE, '').replace(/[\s┈━─═]+$/u, '').trimEnd();
     return body ? `${body}\n\n${footer}` : footer;
@@ -254,9 +256,9 @@ function installFooter(conn) {
                 !content.forward && !content.sticker && !content.audio && !content.contacts &&
                 !content.location && !content.groupInvite && !content.disappearingMessagesInChat) {
                 if (typeof content.text === 'string' && content.text.trim()) {
-                    content = { ...content, text: applyFooter(content.text) };
+                    content = { ...content, text: applyFooter(content.text, conn) };
                 } else if (content.image || content.video || content.document) {
-                    content = { ...content, caption: applyFooter(typeof content.caption === 'string' ? content.caption : '') };
+                    content = { ...content, caption: applyFooter(typeof content.caption === 'string' ? content.caption : '', conn) };
                 }
             }
         } catch (e) { /* never block a message because of the footer */ }
@@ -559,13 +561,15 @@ function createStore() {
             });
         },
         async loadMessage(jid, id) {
+            // pichhe se dhoondo aur sirf asal content wala message lo
+            // (khali "waiting for message" / revoke wale entries skip)
             const list = store.messages[jid];
-            const hit = list ? list.find(m => m.key && m.key.id === id) : null;
+            const hit = list ? [...list].reverse().find(m => m.key && m.key.id === id && m.message && !m.message.protocolMessage) : null;
             return hit || store.loadMessageById(id);
         },
         loadMessageById(id) {
             for (const jid of Object.keys(store.messages)) {
-                const hit = store.messages[jid].find(m => m.key && m.key.id === id && m.message && !m.message.protocolMessage);
+                const hit = [...store.messages[jid]].reverse().find(m => m.key && m.key.id === id && m.message && !m.message.protocolMessage);
                 if (hit) return hit;
             }
             return null;
@@ -1437,10 +1441,10 @@ conn.ev.on('connection.update', async (update) => {
                 // don't run old commands again.
                 const ts = Number(mek.messageTimestamp?.low ?? mek.messageTimestamp ?? 0);
                 if (msg.type === 'append' && ts && (Date.now() / 1000 - ts) > 120) continue;
-                await processOneMessage(mek);
+                await processOneMessage(mek, msg.type);
             }
 
-            async function processOneMessage(mek) {
+            async function processOneMessage(mek, upsertType) {
             try {
                 if (!mek.message) return;
 
@@ -1619,8 +1623,14 @@ conn.ev.on('connection.update', async (update) => {
                     const arMode = String(dispatchUserConfig.AUTO_REACT ?? (config.CUSTOM_REACT === 'true' ? 'all' : 'inbox')).toLowerCase();
                     const arOn = arMode === 'true' || arMode === 'all' ||
                         (arMode === 'inbox' && !isGroup) || (arMode === 'group' && isGroup);
-                    if (arOn && !mek.key.fromMe && !mek.message?.reactionMessage &&
-                        !mek.message?.protocolMessage && from !== 'status@broadcast') {
+                    // fromMe + 'notify' = owner ne khud phone se likha (react karo);
+                    // fromMe + 'append' = bot ka apna reply (react NAHI).
+                    const typedByOwner = mek.key.fromMe && upsertType === 'notify';
+                    const reactable = !mek.message?.reactionMessage && !mek.message?.protocolMessage &&
+                        !mek.message?.senderKeyDistributionMessage && !mek.message?.pollUpdateMessage &&
+                        Object.keys(mek.message || {}).some(k => k !== 'messageContextInfo' && k !== 'senderKeyDistributionMessage');
+                    if (arOn && (!mek.key.fromMe || typedByOwner) && !isCmd && reactable &&
+                        from !== 'status@broadcast' && !from.endsWith('@newsletter')) {
                         const pool = String(dispatchUserConfig.AUTO_REACT_EMOJIS || '').split(',').map(x => x.trim()).filter(Boolean);
                         const emojis = pool.length ? pool : AUTO_REACT_EMOJIS;
                         const emoji = emojis[Math.floor(Math.random() * emojis.length)];
