@@ -170,4 +170,137 @@ async function downloadYoutube(url, kind = 'audio') {
     throw err;
 }
 
-module.exports = { downloadYoutube };
+// ============================================================
+// LAMBI VIDEOS (drama episodes 30-60 min) — file seedha disk par
+// stream hoti hai, RAM me poori nahi aati. 95MB se bari file
+// WhatsApp par "document" (mp4) ban kar jati hai, choti "video" ban kar.
+// ============================================================
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const BIG_MAX_BYTES = 1900 * 1024 * 1024; // WhatsApp document limit ~2GB
+
+async function isMediaLink(link) {
+    if (!link || /youtube\.com|youtu\.be/i.test(link)) return false;
+    let r;
+    try {
+        // stream le kar sirf pehla tukda dekhte hain — poori file RAM me nahi aati
+        r = await axios.get(link, {
+            headers: { 'User-Agent': UA, Range: 'bytes=0-2047' },
+            responseType: 'stream', timeout: 25000, maxRedirects: 5,
+            validateStatus: (st) => st >= 200 && st < 400,
+        });
+        const type = String(r.headers['content-type'] || '').toLowerCase();
+        if (/text\/html|application\/json|image\//.test(type)) return false;
+        const first = await new Promise((resolve, reject) => {
+            const t = setTimeout(() => reject(new Error('no data')), 20000);
+            r.data.once('data', (c) => { clearTimeout(t); resolve(Buffer.from(c)); });
+            r.data.once('error', (e) => { clearTimeout(t); reject(e); });
+            r.data.once('end', () => { clearTimeout(t); resolve(Buffer.alloc(0)); });
+        });
+        const head = first.slice(0, 15).toString('utf8').trim().toLowerCase();
+        if (!first.length || head.startsWith('{') || head.startsWith('<')) return false;
+        return true;
+    } catch (e) {
+        return false;
+    } finally {
+        try { r && r.data && r.data.destroy(); } catch (_) {}
+    }
+}
+
+// Sirf download LINK nikalta hai (file nahi), saare servers ek saath
+async function resolveLink(url, kind = 'video') {
+    const custom = process.env[kind === 'audio' ? 'SONG_API' : 'VIDEO_API'];
+    const list = custom && custom.includes('{url}')
+        ? [(u) => custom.replace('{url}', enc(u)), ...PROVIDERS[kind]]
+        : PROVIDERS[kind];
+    const errors = [];
+    const jobs = list.map(build => withTimeout((async () => {
+        const apiUrl = build(url);
+        const host = apiUrl.split('/')[2];
+        const r = await axios.get(apiUrl, HTTP);
+        let link = pickUrl(r.data, kind);
+        if (host.includes('tioo') && r.data) link = kind === 'audio' ? (r.data.mp3 || r.data.mp4 || link) : (r.data.mp4 || link);
+        if (!link) throw new Error(`${host}: no link`);
+        if (!(await isMediaLink(link))) throw new Error(`${host}: link is not a media file`);
+        return { link, title: pickTitle(r.data), source: host };
+    })(), 120000, build(url).split('/')[2]).catch(e => { errors.push(e.message); throw e; }));
+    jobs.push(withTimeout((async () => {
+        const rs = require('ruhend-scraper');
+        const d = kind === 'audio' ? await rs.ytmp3(url) : await rs.ytmp4(url);
+        const link = kind === 'audio' ? (d && (d.audio || d.download)) : (d && (d.video || d.download));
+        if (!link || !(await isMediaLink(link))) throw new Error('ruhend: no link');
+        return { link, title: d.title || null, source: 'ruhend-scraper' };
+    })(), 120000, 'ruhend').catch(e => { errors.push(e.message); throw e; }));
+    try {
+        return await Promise.any(jobs);
+    } catch (e) {
+        const err = new Error('no download link');
+        err.details = errors;
+        throw err;
+    }
+}
+
+function streamToFile(stream, file, maxBytes) {
+    return new Promise((resolve, reject) => {
+        let size = 0;
+        const out = fs.createWriteStream(file);
+        stream.on('data', (c) => {
+            size += c.length;
+            if (size > maxBytes) { stream.destroy(); out.destroy(); reject(new Error('file too large')); }
+        });
+        stream.on('error', (e) => { out.destroy(); reject(e); });
+        out.on('error', reject);
+        out.on('finish', () => resolve(size));
+        stream.pipe(out);
+    });
+}
+
+/**
+ * Lambi video ko temp FILE me download karta hai.
+ * @returns {{file:string,size:number,title:string|null,source:string}}
+ * Kaam khatam hone ke baad file khud delete karein (fs.unlinkSync).
+ */
+async function downloadYoutubeToFile(url, kind = 'video', { maxBytes = BIG_MAX_BYTES } = {}) {
+    const dir = path.join(os.tmpdir(), 'professor29-md-temp');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `yt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${kind === 'audio' ? 'mp3' : 'mp4'}`);
+    const errors = [];
+
+    try {
+        const r = await resolveLink(url, kind);
+        const res = await axios.get(r.link, {
+            responseType: 'stream', timeout: 0, maxRedirects: 5,
+            headers: { 'User-Agent': UA },
+        });
+        const size = await withTimeout(streamToFile(res.data, file, maxBytes), 20 * 60 * 1000, 'download');
+        if (size < 20000) throw new Error('empty/too small file');
+        return { file, size, title: r.title, source: r.source };
+    } catch (e) {
+        errors.push(`servers: ${e.message}${e.details ? ' (' + e.details.join(' | ') + ')' : ''}`);
+        try { fs.unlinkSync(file); } catch (_) {}
+    }
+
+    // Aakhri koshish: ytdl-core (360p, audio+video ek saath)
+    try {
+        const ytdl = require('@distube/ytdl-core');
+        const info = await withTimeout(ytdl.getInfo(url), 60000, 'ytdl-core info');
+        const stream = kind === 'audio'
+            ? ytdl.downloadFromInfo(info, { quality: 'highestaudio', filter: 'audioonly' })
+            : ytdl.downloadFromInfo(info, { quality: '18' });
+        const size = await withTimeout(streamToFile(stream, file, maxBytes), 20 * 60 * 1000, 'ytdl-core download');
+        if (size < 20000) throw new Error('empty/too small file');
+        return { file, size, title: info.videoDetails.title, source: 'ytdl-core' };
+    } catch (e) {
+        errors.push(`ytdl-core: ${e.message}`);
+        try { fs.unlinkSync(file); } catch (_) {}
+    }
+
+    console.error('[ytdl:file] all providers failed:', errors.join(' | '));
+    const err = new Error('Abhi saare download servers busy hain, 1-2 minute baad dobara try karein.');
+    err.details = errors;
+    throw err;
+}
+
+module.exports = { downloadYoutube, downloadYoutubeToFile, resolveLink, isMediaLink, pickUrl };

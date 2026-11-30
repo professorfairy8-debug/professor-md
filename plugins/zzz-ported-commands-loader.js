@@ -77,6 +77,20 @@ const adaptedConfig = new Proxy({
     }
 });
 
+// Har connected number ka apna naam / owner (.setbotname / .setownername)
+function brandConfig(conn) {
+    const b = (conn && conn.brand) || {};
+    if (!b.botName && !b.ownerName) return adaptedConfig;
+    return new Proxy({}, {
+        get(_, prop) {
+            if (b.botName && (prop === 'BOT_NAME' || prop === 'botName' || prop === 'packname')) return b.botName;
+            if (b.ownerName && (prop === 'OWNER_NAME' || prop === 'ownerName')) return b.ownerName;
+            return adaptedConfig[prop];
+        },
+        has(_, prop) { return prop in adaptedConfig || prop in config; },
+    });
+}
+
 function normalizeJid(jid) {
     if (!jid) return jid;
     return jid.split(':')[0];
@@ -130,7 +144,7 @@ function buildExtra(conn, mek, m, ctx) {
         quoted: buildQuoted(m),
         mentions: (m && m.mentionedJid) || [],
         mentionedJid: (m && m.mentionedJid) || [],
-        config: adaptedConfig,
+        config: brandConfig(conn),
         commands: require('../arslan').commands,
         database: dbShim,
         utils: {

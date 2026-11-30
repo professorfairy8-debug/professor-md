@@ -82,6 +82,11 @@ module.exports = {
 
   async execute(sock, msg, args, extra) {
     const { reply, react } = extra;
+    // reply kiye hue message ka text bhi chalega: (message ko reply kar ke) .fancy
+    if (!args.length && extra.quoted) {
+      const qt = String(extra.quoted.text || extra.quoted.caption || extra.quoted.conversation || '').trim();
+      if (qt) args = qt.split(/\s+/);
+    }
     if (!args.length) {
       return reply('❌ Text likhein.\n\nExample: `.fancy Professor`\nEk style: `.fancy 5 Professor`');
     }
