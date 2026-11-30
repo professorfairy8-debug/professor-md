@@ -18,18 +18,21 @@ module.exports = {
             const chatId = extra.from;
             
             // GitHub repository URL
-            const repoUrl = 'https://github.com/proboy315/ProBoy-MD/';
-            const apiUrl = 'https://api.github.com/repos/proboy315/ProBoy-MD/';
-            
-            // Send loading message
-            const loadingMsg = await extra.reply('🔍 Fetching GitHub repository information...');
+            // Repo: Config Var REPO (jaise https://github.com/username/repo)
+            const repoMatch = String(config.REPO || '').match(/github\.com\/([^/\s]+)\/([^/\s#?]+)/i);
+            if (!repoMatch || /YOUR-GITHUB-USERNAME/i.test(config.REPO)) {
+                return extra.reply(`🤖 *${config.BOT_NAME}*\n👑 Owner: ${config.OWNER_NAME}\n\n⚠️ Repo link set nahi hai.\nRailway me Variable *REPO* = https://github.com/<username>/<repo> add karein.`);
+            }
+            const repoUrl = `https://github.com/${repoMatch[1]}/${repoMatch[2].replace(/\.git$/, '')}`;
+            const apiUrl = `https://api.github.com/repos/${repoMatch[1]}/${repoMatch[2].replace(/\.git$/, '')}`;
             
             try {
                 // Fetch repository data from GitHub API
                 const response = await axios.get(apiUrl, {
                     headers: {
-                        'User-Agent': 'ProBoy-MD'
-                    }
+                        'User-Agent': 'PROFESSOR29-MD'
+                    },
+                    timeout: 15000
                 });
                 
                 const repo = response.data;
@@ -57,10 +60,7 @@ module.exports = {
                 message += `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ${config.BOT_NAME}*`;
                 
                 // Edit the loading message with the actual data
-                await sock.sendMessage(chatId, {
-                    text: message,
-                    edit: loadingMsg.key
-                });
+                await extra.reply(message);
                 
             } catch (apiError) {
                 // Fallback message if API fails
@@ -76,10 +76,7 @@ module.exports = {
                 fallbackMessage += `╰━━━━━━━━━━━━━━━╯\n\n`;
                 fallbackMessage += `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ${config.BOT_NAME}*`;
                 
-                await sock.sendMessage(chatId, {
-                    text: fallbackMessage,
-                    edit: loadingMsg.key
-                });
+                await extra.reply(fallbackMessage);
             }
             
         } catch (error) {

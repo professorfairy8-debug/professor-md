@@ -50,7 +50,7 @@ module.exports = {
       content += `╚════════════════════════════════════╝\n\n`;
       content += `📅 Generated: ${timestamp}\n`;
       content += `⚡ Prefix: ${prefix}\n`;
-      content += `📦 Total commands: ${commands.size}\n\n`;
+      content += `📦 Total commands: ${require("../../../lib/cmdcount").countCommands()}\n\n`;
       content += `────────────────────────────────────────\n\n`;
 
       const categoryOrder = [
@@ -106,7 +106,7 @@ module.exports = {
         document: fs.readFileSync(filePath),
         fileName: fileName,
         mimetype: 'text/plain',
-        caption: `📄 *Command List Generated*\n\n📦 ${commands.size} commands\n📅 ${timestamp}`,
+        caption: `📄 *Command List Generated*\n\n📦 ${require("../../../lib/cmdcount").countCommands()} commands\n📅 ${timestamp}`,
         thumbnail: imageBuffer,
         contextInfo: {
           forwardingScore: 1,

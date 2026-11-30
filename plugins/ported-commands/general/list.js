@@ -60,7 +60,7 @@ module.exports = {
       menuText += `👑 Owner: ${displayOwner}\n`;
       menuText += `👤 User: @${extra.sender.split('@')[0]}\n`;
       menuText += `⚡ Prefix: ${config.PREFIX}\n`;
-      menuText += `🧩 Total Commands: ${commands.size}\n\n`;
+      menuText += `🧩 Total Commands: ${require('../../../lib/cmdcount').countCommands()}\n\n`;
 
       // Sort categories and build each section
       const sortedCats = Object.keys(categories).sort();
@@ -77,11 +77,7 @@ module.exports = {
       // Footer with help tip and social links
       menuText += `╰━━━━━━━━━━━━━━━━━\n\n`;
       menuText += `💡 Type ${config.PREFIX}help <command> for more info\n`;
-      menuText += `🌟 Bot Version: ${config.version || '1.0.0'}\n\n`;
-      menuText += `📌 *Follow us:*\n`;
-      // Link corrected below with proper newline character
-      menuText += `🔗 WhatsApp Channel: ${config.CHANNEL_LINK}`;
-      menuText += `🔗 WhatsApp Channel: https://whatsapp.com/channel/0029VbC177x7tkj43T83So1X`;
+      menuText += `🌟 Bot Version: ${config.version || '1.0.0'}`;
 
       // Try to send with bot image (like menu.js)
       const imagePath = path.join(__dirname, '../../utils/bot_image.jpg');
