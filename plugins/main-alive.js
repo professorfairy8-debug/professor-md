@@ -13,7 +13,7 @@ cmd({
 },
 async (conn, mek, m, { from, sender, reply }) => {
     try {
-        const totalCmds = commands.length;
+        const totalCmds = require('../lib/cmdcount').countCommands();
         const uptime = () => {
             let sec = process.uptime();
             let h = Math.floor(sec / 3600);

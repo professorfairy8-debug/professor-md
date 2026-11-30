@@ -40,6 +40,7 @@ cmd({
 ┊⏳ *ᴜᴘᴛɪᴍᴇ*: ${runtimeHours} hours, ${runtimeMinutes} minutes, ${runtimeSeconds} seconds
 ╰───────────────
 
+${brand && brand.ownerName ? `👑 *Owner*: ${brand.ownerName}\n` : ''}${brand && brand.botDesc ? `📝 ${brand.botDesc}\n` : ''}
 > 🤖 *Status*: *${botDisplayName} is Alive and Ready!*
 
 🎉 *Enjoy the Service!*

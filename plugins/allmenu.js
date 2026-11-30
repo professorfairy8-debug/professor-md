@@ -9,7 +9,7 @@ const categoryIcons = {
     admin: "🛡️", download: "📥", downloader: "📥", fun: "🎉",
     search: "🔍", tools: "🧰", sticker: "🖼️", ai: "🤖",
     convert: "🔄", nsfw: "🔞", anti: "🚫", other: "✨",
-    text: "🔤", islamic: "🕌", games: "🎮", settings: "⚙️"
+    text: "🔤", islamic: "🕌", games: "🎮", settings: "⚙️", reactions: "💞", love: "💍"
 };
 
 // ============================================================
@@ -138,7 +138,7 @@ cmd({
             grouped[cat].push(cmd.pattern);
         }
 
-        const totalCommands = seen.size;
+        const totalCommands = require('../lib/cmdcount').countCommands();
         const theme = THEMES[Math.floor(Math.random() * THEMES.length)];
 
         let menuText = "";
@@ -153,12 +153,13 @@ cmd({
 
         const time = moment().tz("Africa/Kampala").format("HH:mm:ss");
         const date = moment().tz("Africa/Kampala").format("dddd, MMMM Do YYYY");
-        const ownerText = config.OWNER_NAME || "𝑃𝑅𝜣𝐹𝛯𝑺𝑺𝜣𝑅 ²⁹ 𝑅𝜦𝑍𝜦🇦🇱 ᒪEGᑎEᗪ ᖴᗩIᖇY 🚩";
+        const ownerText = (brand && brand.ownerName) || config.OWNER_NAME || "𝑃𝑅𝜣𝐹𝛯𝑺𝑺𝜣𝑅 ²⁹ 𝑅𝜦𝑍𝜦🇦🇱 ᒪEGᑎEᗪ ᖴᗩIᖇY 🚩";
+        const descText = (brand && brand.botDesc) ? `\n📝 ${brand.botDesc}\n` : '';
 
         const caption = `${theme.header(botDisplayName, ownerText, totalCommands, time, date)}
-
+${descText}
 *✨ Type ${pfx}help <command> for details ✨*
-${menuText}`.trim();
+${menuText}`.trim() + (config.MENU_TAGLINE ? `\n\n${config.MENU_TAGLINE}` : '');
 
         const imgTarget = (brand && brand.botImage) || config.IMAGE_PATH;
         let menuImageSource;
