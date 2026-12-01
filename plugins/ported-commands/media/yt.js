@@ -64,41 +64,11 @@ async function searchYoutube(query) {
   };
 }
 
-// Download — tries ytdl-core first (direct from YouTube), then the backup API
+// Download — shared engine (yt-dlp + API servers + ytdl-core), same as .song/.drama
 async function downloadYoutube(url) {
-  try {
-    const info = await ytdl.getInfo(url);
-    const durationSec = parseInt(info.videoDetails.lengthSeconds || '0', 10);
-    if (durationSec > 0 && durationSec <= 300) {
-      const stream = ytdl.downloadFromInfo(info, { quality: '18' });
-      const buffer = await streamToBuffer(stream);
-      if (buffer && buffer.length > 0) {
-        return {
-          buffer,
-          title: info.videoDetails.title,
-          author: info.videoDetails.author?.name || 'Unknown',
-          thumbnail: info.videoDetails.thumbnails?.[0]?.url || null
-        };
-      }
-    }
-  } catch (e) {
-    console.log('ytdl-core failed for .yt, trying backup API:', e.message);
-  }
-
-  // Fallback: third-party API
-  const apiUrl = `https://backend1.tioo.eu.org/YouTube?url=${encodeURIComponent(url)}`;
-  const response = await fetchWithRetry(apiUrl, 3, 20000);
-  const data = response.data;
-  if (!data?.status || !data?.mp4) {
-    throw new Error('Could not extract video — it may be unavailable or too long.');
-  }
-  const videoResp = await axios.get(data.mp4, { responseType: 'arraybuffer', timeout: 90000, maxContentLength: Infinity, maxBodyLength: Infinity });
-  return {
-    buffer: Buffer.from(videoResp.data),
-    title: data.title || 'YouTube Video',
-    author: data.author || 'Unknown',
-    thumbnail: data.thumbnail || null
-  };
+  const shared = require('../../utils/ytdl');
+  const r = await shared.downloadYoutube(url, 'video');
+  return { buffer: r.buffer, title: r.title || 'YouTube Video', author: 'Unknown', thumbnail: null };
 }
 
 module.exports = {
@@ -113,7 +83,7 @@ module.exports = {
 
     const input = args.join(' ').trim();
     if (!input) {
-      return reply(`❌ Please provide a YouTube URL or search query.\nExample: ${this.usage}`);
+      return reply('❌ Please provide a YouTube URL or search query.\nExample: .yt believer imagine dragons');
     }
 
     try {
