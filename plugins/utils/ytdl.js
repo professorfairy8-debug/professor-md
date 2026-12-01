@@ -8,6 +8,7 @@
  * fallback. First provider that returns a downloadable file wins.
  */
 const axios = require('axios');
+const { ytdlpToBuffer, ytdlpToFile } = require('./ytdlp');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const HTTP = { timeout: 45000, headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*' } };
@@ -130,6 +131,15 @@ async function viaRuhend(url, kind) {
     return { buffer: await fetchFile(link), title: d.title || null, source: 'ruhend-scraper' };
 }
 
+// yt-dlp ki asal wajah user ko chhoti si line mein batao
+function reasonHint(errors) {
+    const y = (errors || []).find(e => /^yt-dlp/i.test(e)) || '';
+    if (/sign in|not a bot|cookies/i.test(y)) return '\n\n⚠️ YouTube ne server ko block kiya hai — Railway mein YT_COOKIES variable lagana hoga.';
+    if (/private|unavailable|removed|copyright|age/i.test(y)) return '\n\n⚠️ Ye video private/unavailable/age-restricted hai, koi doosri try karein.';
+    if (/max.?filesize|bari thi|too large/i.test(y)) return '\n\n⚠️ File bohat bari hai.';
+    return '';
+}
+
 function withTimeout(p, ms, label) {
     return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${label}: timeout`)), ms))]);
 }
@@ -143,6 +153,14 @@ function withTimeout(p, ms, label) {
  */
 async function downloadYoutube(url, kind = 'audio') {
     const errors = [];
+    // 1) yt-dlp (sab se mazboot) — block ho to chand seconds mein fail ho jata hai
+    try {
+        const r = await withTimeout(ytdlpToBuffer(url, kind, { maxBytes: MAX_BYTES }), 240000, 'yt-dlp');
+        if (r.buffer && r.buffer.length) return r;
+    } catch (e) {
+        errors.push(e.message);
+        console.error('[ytdl] yt-dlp failed, trying API servers:', e.message);
+    }
     // Apni pasand ki API: Config Var SONG_API / VIDEO_API, jaise
     //   https://example.com/ytmp3?url={url}   ({url} ki jagah YouTube link aata hai)
     const custom = process.env[kind === 'audio' ? 'SONG_API' : 'VIDEO_API'];
@@ -164,9 +182,9 @@ async function downloadYoutube(url, kind = 'audio') {
     } catch (e) {
         errors.push(`ytdl-core: ${e.message}`);
     }
-    const err = new Error('Abhi saare download servers busy hain, 1 minute baad dobara try karein.');
-    err.details = errors;
     console.error('[ytdl] all providers failed:', errors.join(' | '));
+    const err = new Error('Abhi download nahi ho saka, 1-2 minute baad dobara try karein.' + reasonHint(errors));
+    err.details = errors;
     throw err;
 }
 
@@ -268,6 +286,14 @@ async function downloadYoutubeToFile(url, kind = 'video', { maxBytes = BIG_MAX_B
     const file = path.join(dir, `yt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${kind === 'audio' ? 'mp3' : 'mp4'}`);
     const errors = [];
 
+    // 1) yt-dlp seedha file mein (lambi drama episodes ke liye bhi)
+    try {
+        return await withTimeout(ytdlpToFile(url, kind, { maxBytes, timeoutMs: 25 * 60 * 1000 }), 26 * 60 * 1000, 'yt-dlp');
+    } catch (e) {
+        errors.push(e.message);
+        console.error('[ytdl:file] yt-dlp failed, trying API servers:', e.message);
+    }
+
     try {
         const r = await resolveLink(url, kind);
         const res = await axios.get(r.link, {
@@ -298,7 +324,7 @@ async function downloadYoutubeToFile(url, kind = 'video', { maxBytes = BIG_MAX_B
     }
 
     console.error('[ytdl:file] all providers failed:', errors.join(' | '));
-    const err = new Error('Abhi saare download servers busy hain, 1-2 minute baad dobara try karein.');
+    const err = new Error('Abhi download nahi ho saka, 1-2 minute baad dobara try karein.' + reasonHint(errors));
     err.details = errors;
     throw err;
 }
