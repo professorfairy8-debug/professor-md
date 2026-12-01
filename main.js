@@ -44,6 +44,24 @@ let cachedWAVersion = null;
 async function getWAVersion() {
     if (cachedWAVersion) return cachedWAVersion;
     try {
+        // Baileys' own version list (a JSON file in its GitHub repo) lags behind
+        // WhatsApp. When it is stale WhatsApp answers every connect with
+        // "405 Connection Failure". So ask WhatsApp Web itself first.
+        let liveVersion = null;
+        try {
+            const axios = require('axios');
+            const r = await axios.get('https://web.whatsapp.com/sw.js', {
+                timeout: 10000,
+                headers: { 'User-Agent': 'curl/8.5.0' }
+            });
+            const m = String(r.data).match(/client_revision\\?":\s*(\d{6,})/);
+            if (m) liveVersion = [2, 3000, parseInt(m[1], 10)];
+        } catch (e) { /* fall through to Baileys' list */ }
+        if (liveVersion) {
+            cachedWAVersion = liveVersion;
+            arslanLog(`Using WhatsApp Web version ${liveVersion.join('.')} (live from web.whatsapp.com)`, 'info');
+            return cachedWAVersion;
+        }
         const { version, isLatest } = await fetchLatestBaileysVersion();
         cachedWAVersion = version;
         arslanLog(`Using WhatsApp Web version ${version.join('.')} (${isLatest ? 'latest' : 'outdated — Baileys may need updating'})`, 'info');
