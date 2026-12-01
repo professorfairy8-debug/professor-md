@@ -28,6 +28,7 @@ const {
     downloadContentFromMessage,
     getContentType,
     fetchLatestBaileysVersion,
+    fetchLatestWaWebVersion,
 } = require('@whiskeysockets/baileys');
 
 // ========== WHATSAPP WEB VERSION ==========
@@ -40,19 +41,42 @@ const {
 // hangs on Linking… forever" with no clear error anywhere. Fetching the
 // live version at startup (with a safe fallback if the fetch itself fails,
 // e.g. no network yet) is the standard fix for this.
+// FIX (Dec 2026): WhatsApp rejects the version constant bundled in Baileys
+// rc13/rc14 (2.3000.1043857760) with "405 Connection Failure", and
+// fetchLatestBaileysVersion() just returns that same repo constant. So we
+// now read the LIVE revision straight from web.whatsapp.com, cache it for
+// 1 hour only, and drop the cache whenever WhatsApp answers 405.
 let cachedWAVersion = null;
+let cachedWAVersionAt = 0;
+const WA_VERSION_TTL_MS = 60 * 60 * 1000; // 1 hour
 async function getWAVersion() {
-    if (cachedWAVersion) return cachedWAVersion;
+    if (cachedWAVersion && (Date.now() - cachedWAVersionAt) < WA_VERSION_TTL_MS) return cachedWAVersion;
+    // 1) live version from web.whatsapp.com (the real fix)
     try {
-        const { version, isLatest } = await fetchLatestBaileysVersion();
-        cachedWAVersion = version;
-        arslanLog(`Using WhatsApp Web version ${version.join('.')} (${isLatest ? 'latest' : 'outdated — Baileys may need updating'})`, 'info');
+        if (typeof fetchLatestWaWebVersion === 'function') {
+            const { version, isLatest, error } = await fetchLatestWaWebVersion({});
+            if (isLatest && Array.isArray(version)) {
+                cachedWAVersion = version;
+                cachedWAVersionAt = Date.now();
+                arslanLog(`Using LIVE WhatsApp Web version ${version.join('.')}`, 'info');
+                return cachedWAVersion;
+            }
+            arslanLog(`Live WA version fetch failed (${error?.message || 'no client_revision'}) — trying fallback`, 'warning');
+        }
     } catch (e) {
-        arslanLog(`Could not fetch the latest WhatsApp Web version (${e.message}) — falling back to Baileys' bundled default`, 'warning');
-        cachedWAVersion = undefined; // makeWASocket handles `version: undefined` fine — uses its own bundled default
+        arslanLog(`Live WA version fetch error (${e.message}) — trying fallback`, 'warning');
     }
-    return cachedWAVersion;
+    // 2) fallback: Baileys repo version (may be outdated)
+    try {
+        const { version } = await fetchLatestBaileysVersion();
+        arslanLog(`Using fallback WhatsApp Web version ${version.join('.')} (not cached, will retry live next time)`, 'warning');
+        return version; // not cached, so the next socket tries the live fetch again
+    } catch (e) {
+        arslanLog(`Could not fetch any WhatsApp Web version (${e.message}) — using Baileys' bundled default`, 'warning');
+        return undefined;
+    }
 }
+function invalidateWAVersion() { cachedWAVersion = null; cachedWAVersionAt = 0; }
 
 // ========== SETTINGS.JS SE FETCH ==========
 const config = require('./config');
@@ -1878,6 +1902,8 @@ function setupAutoRestart(socket, number) {
         // true once the phone has actually linked this session (not a half-finished pairing)
         const isRegistered = !!(socket.authState && socket.authState.creds && socket.authState.creds.registered) || !!socket.user;
         arslanLog(`Connection closed for ${number}: ${statusCode} - ${errorMessage}`, 'warning');
+        // 405 = WhatsApp rejected our client version -> refetch the live one on the next attempt
+        if (statusCode === 405) invalidateWAVersion();
 
         // 1) The ONLY case that deletes the session: user removed the linked
         //    device from their phone (WhatsApp tells us with 401 / loggedOut).
@@ -1902,6 +1928,16 @@ function setupAutoRestart(socket, number) {
                 const mockRes = { headersSent: false, send: () => {}, status: () => mockRes, setHeader: () => {}, json: () => {} };
                 await arslanPair(number, mockRes);
             } catch (e) { arslanLog(`Post-pairing reconnect failed for ${number}: ${e.message}`, 'error'); }
+            return;
+        }
+
+        // FIX: a pairing that was never completed must NOT auto-reconnect.
+        // Every reconnect of an unpaired number silently requested a NEW
+        // pairing code in the background, which made the code already shown
+        // on the website invalid ("Couldn't link device"). Now we stop here;
+        // the user simply taps "Get a new code" on the site.
+        if (!isRegistered) {
+            await cleanupPermanently(`Pairing not completed (connection closed: ${statusCode}) — user must request a new code`);
             return;
         }
 
