@@ -84,8 +84,9 @@ def('pickupline', ['pickup', 'line'], 'fun', 'Masoom si pickup line', '😉', as
 });
 
 def('lovemeter', ['lovetest', 'lovecalc'], 'fun', 'Do logon ka love %: .lovemeter @a @b', '💘', async (c, mek, m, ctx) => {
-    const a = ctx.mentionedJid[0] || ctx.sender;
-    const b = ctx.mentionedJid[1] || (ctx.quoted && ctx.quoted.sender) || null;
+    const mj = ctx.mentionedJid || [];
+    const a = mj[0] || ctx.sender;
+    const b = mj[1] || (ctx.quoted && ctx.quoted.sender) || null;
     if (!b) return ctx.reply('💘 Usage: *.lovemeter @user1 @user2* ya kisi ke message par reply karein.');
     const pct = dailyScore([num(a), num(b)].sort().join('+'));
     const msg = pct > 80 ? 'Rab ne bana di jodi 💍' : pct > 60 ? 'Bohat pyari jodi 💕' : pct > 40 ? 'Dosti se shuru karein 😊' : 'Hmm... mehnat karni paregi 😅';

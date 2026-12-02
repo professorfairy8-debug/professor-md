@@ -61,7 +61,7 @@ async (conn, mek, m, { from, quoted, isGroup, isAdmins, isCreator, fromMe, reply
             
             if (checksDone >= checks) {
                 clearInterval(interval);
-                conn.ev.off('presence.update', presenceHandler);
+                if (conn.ev && typeof conn.ev.off === 'function') conn.ev.off('presence.update', presenceHandler);
                 
                 if (onlineMembers.size === 0) {
                     return reply("⚠️ Couldn't detect any online members. They might be hiding their presence.");

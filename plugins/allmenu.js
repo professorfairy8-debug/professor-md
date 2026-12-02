@@ -138,7 +138,8 @@ cmd({
             grouped[cat].push(cmd.pattern);
         }
 
-        const totalCommands = require('../lib/cmdcount').countCommands();
+        // Header ki ginti = menu mein likhi hui commands ka asal jod (hamesha barabar)
+        const totalCommands = Object.values(grouped).reduce((a, l) => a + l.length, 0);
         const theme = THEMES[Math.floor(Math.random() * THEMES.length)];
 
         let menuText = "";
