@@ -157,7 +157,22 @@ async function ytdlpToFile(url, kind = 'audio', { maxBytes = 95 * 1024 * 1024, t
     args.push(url);
 
     try {
-        const out = await run(eng, args, timeoutMs);
+        // Cookies na hon to datacenter IP par "Sign in to confirm you're not a bot" aata hai.
+        // Kuch player clients (tv/android_vr/ios) aksar bina login chal jate hain — ek ek try karo.
+        const clients = ck || process.env.YTDLP_ARGS ? [null] : [null, 'tv_embedded', 'android_vr', 'ios', 'mweb'];
+        let out, lastErr;
+        for (const c of clients) {
+            try {
+                const a = c ? ['--extractor-args', `youtube:player_client=${c}`, ...args] : args;
+                out = await run(eng, a, timeoutMs);
+                lastErr = null;
+                break;
+            } catch (e) {
+                lastErr = e;
+                if (!/sign in|not a bot|confirm|login/i.test(String(e.message))) break;
+            }
+        }
+        if (lastErr) throw lastErr;
         if (!fs.existsSync(file)) throw new Error('yt-dlp: file nahi bani (shayad max size se bari thi)');
         const size = fs.statSync(file).size;
         if (size < 20000) throw new Error('yt-dlp: empty/too small file');
