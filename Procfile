@@ -1,1 +1,1 @@
-web: node index.js
+web: node --max-http-header-size=262144 index.js

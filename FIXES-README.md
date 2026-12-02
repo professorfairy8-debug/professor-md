@@ -57,7 +57,7 @@
 - Har connected number ki apni settings (MongoDB me save)
 
 ## v8
-- Menu ke neeche ab: "hatters ki baji ka crush 🫶🏻 ᑭᖇOᖴESSOᖇ ²⁹ ᗰᗪ on top 🌚🚩" (Railway Variable MENU_TAGLINE se badal sakte hain)
+- Menu ke neeche ab: 2 stylish lines (hatters ki baji ka crush… + pray for palestine/kashmir/KHR) (Railway Variable MENU_TAGLINE se badal sakte hain)
 
 ## v9 — 18 nayi commands
 - 🕌 Islamic: `.namaz <shehar>` `.sehri <shehar>` `.qibla <shehar>` `.ayat [2:255]` `.surah <no/naam>` `.hadith [no]`

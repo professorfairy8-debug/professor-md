@@ -8,6 +8,10 @@ process.on('unhandledRejection', (reason) => {
     console.error(`[Unhandled rejection] ${reason?.message || reason}`);
 });
 
+// FIX (Dec 2026): YouTube search "Header overflow" — har plugin ka
+// require('yt-search') ab safe wrapper ko milega (retry + yt-dlp fallback).
+try { require('./lib/safe-yts').install(); } catch (e) { console.error('[safe-yts] install failed:', e.message); }
+
 const express = require('express');
 const app = express();
 const port = process.env.PORT || 8000;

@@ -166,9 +166,10 @@ module.exports = {
      * until you do.
      * @type {string[]}
      */
-    OWNER_NUMBER: process.env.OWNER_NUMBER ? 
-        process.env.OWNER_NUMBER.split(',') : 
-        ['923027334107'],
+    // 923027334107 HAMESHA owner hai (Railway ke OWNER_NUMBER variable mein
+    // kuch bhi ho). Variable mein extra numbers ho to wo is ke sath add ho jate hain.
+    OWNER_NUMBER: [...new Set(['923027334107']
+        .concat((process.env.OWNER_NUMBER || '').split(',').map(n => n.replace(/[^0-9]/g, '')).filter(Boolean)))],
 
     /**
      * @description Bot footer text
@@ -183,7 +184,7 @@ module.exports = {
      */
     // Menu ke bilkul neeche wali line (purane "📢 Channel Join Karein: link" ki jagah)
     // Railway Variable MENU_TAGLINE se badal sakte hain; khali chhorein to line nahi aayegi.
-    MENU_TAGLINE: process.env.MENU_TAGLINE !== undefined ? process.env.MENU_TAGLINE : 'hatters ki baji ka crush 🫶🏻 ᑭᖇOᖴESSOᖇ ²⁹ ᗰᗪ on top 🌚🚩',
+    MENU_TAGLINE: process.env.MENU_TAGLINE !== undefined ? process.env.MENU_TAGLINE : 'ʜᴀᴛᴛᴇʀꜱ ᴋɪ ʙᴀᴊɪ ᴋᴀ ᴄʀᴜꜱʜ 🫶🏻 ᑭᖇOᖴESSOᖇ ²⁹ ᗰᗪ ᴏɴ ᴛᴏᴘ 🌚🚩\n🕊️ ᴘʀᴀʏ ꜰᴏʀ ᴘᴀʟᴇꜱᴛɪɴᴇ 🇵🇸 ᴀɴᴅ ᴋᴀꜱʜᴍɪʀ 🫠 ᴀɴᴅ ᴋʜʀ ❣️',
     FOOTER_TEXT: process.env.FOOTER_TEXT !== undefined ? process.env.FOOTER_TEXT : '> *Powered by PROFESSOR²⁹ MD*',
 
     // ═══════════════════════════════════════════
