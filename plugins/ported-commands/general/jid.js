@@ -14,6 +14,18 @@ module.exports = {
             let targetJid = null;
             let sourceType = '';
 
+            // 0. Channel: link diya ho ya channel ki forwarded post par reply ho
+            try {
+                const { findChannel } = require('../../ported-commands/utility/getcid.js');
+                const ch = await findChannel(sock, msg, args);
+                if (ch && ch.id) {
+                    await extra.reply(ch.id);
+                    return extra.react('✅');
+                }
+            } catch (e) {
+                console.error('jid channel lookup failed:', e.message);
+            }
+
             // 1. Priority: Quoted message (reply)
             const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
             if (quoted) {

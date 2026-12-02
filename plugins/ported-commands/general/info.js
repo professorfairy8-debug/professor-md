@@ -7,7 +7,7 @@ const API_BASE = 'https://proboy-info.vercel.app/';
 
 module.exports = {
   name: 'info',
-  aliases: ['infosearch', 'siminfo', 'cnicinfo'],
+  aliases: ['infosearch', 'cnicinfo'],
   category: 'general',
   description: 'For Sim And Cnic information',
   usage: `${config.PREFIX}info <phone_or_cnic>`,

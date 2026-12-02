@@ -49,22 +49,23 @@ module.exports = {
       const finalTitle = res.title || title || 'song';
 
       let audioBuffer = res.buffer;
+      let mime = 'audio/mp4'; // convert na ho saka to original (m4a) isi type mein jata hai
       try {
         const mp3 = await toAudio(res.buffer, 'mp4');
-        if (mp3 && mp3.length > 0) audioBuffer = mp3;
+        if (mp3 && mp3.length > 0) { audioBuffer = mp3; mime = 'audio/mpeg'; }
       } catch (e) {
         console.error('[song] ffmpeg convert failed, sending original:', e.message);
       }
 
       await sock.sendMessage(chatId, {
         audio: audioBuffer,
-        mimetype: 'audio/mpeg',
-        fileName: `${finalTitle.replace(/[^\w\s-]/g, '').trim() || 'song'}.mp3`,
+        mimetype: mime,
+        fileName: `${finalTitle.replace(/[^\w\s-]/g, '').trim() || 'song'}.${mime === 'audio/mpeg' ? 'mp3' : 'm4a'}`,
         ptt: false,
       }, { quoted: msg });
     } catch (err) {
       console.error('Song command error:', err.message);
-      await sock.sendMessage(chatId, { text: `❌ Song download nahi ho saka: ${err.message}` }, { quoted: msg });
+      await sock.sendMessage(chatId, { text: `❌ Song download nahi ho saka: ${String(err.message || '').split('\n')[0].slice(0, 300)}` }, { quoted: msg });
     }
   },
 };
