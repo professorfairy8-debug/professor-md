@@ -20,28 +20,32 @@ module.exports = {
       await extra.react('🔍');
       await extra.reply('🔍 Number ki details search ki ja rahi hain...');
 
-      // Free public number lookup API (No API key required)
+      // Offline lookup (libphonenumber-js) — external API pe depend nahi
+      const { parsePhoneNumberFromString } = require('libphonenumber-js/max');
       const cleanNumber = number.replace(/[^0-9]/g, '');
-      const response = await axios.get(`https://htmlweb.ru/json/geo/tel?json&q=${cleanNumber}`);
-      
-      const data = response.data;
-
-      if (!data || !data.ok) {
-        return extra.reply(`❌ Is number ki koi details nahi mili. Sahi format use karein (e.g., +92...).`);
+      const pn = parsePhoneNumberFromString('+' + cleanNumber.replace(/^00/, '').replace(/^0(3\d{9})$/, '92$1'));
+      if (!pn || !pn.isPossible()) {
+        return extra.reply(`❌ Is number ki koi details nahi mili. Sahi format use karein (e.g., +923001234567).`);
       }
-
-      const country = data.country ? data.country.name : 'Unknown';
-      const capital = data.country ? data.country.capital : 'Unknown';
-      const region = data.region ? data.region.name : 'Unknown';
-      const operator = data.operator ? data.operator.name : 'Unknown';
-      const opRegion = data.operator ? data.operator.region : 'Unknown';
+      const PK = [
+        [/^3[0]\d|^32\d/, 'Jazz (Mobilink / Warid)'],
+        [/^31\d|^37[01]/, 'Zong (CMPak)'],
+        [/^33\d/, 'Ufone'],
+        [/^34\d/, 'Telenor'],
+        [/^355/, 'SCO (AJK / GB)'],
+      ];
+      let operator = 'Unknown';
+      if (pn.country === 'PK') { const m = PK.find(x => x[0].test(pn.nationalNumber)); if (m) operator = m[1]; }
+      let country = pn.country || 'Unknown';
+      try { country = new Intl.DisplayNames(['en'], { type: 'region' }).of(pn.country) || country; } catch (_) {}
+      const lineType = pn.getType() || 'Unknown';
 
       const resultText = `*🔍 ᑭᖇOᖴESSOᖇ ²⁹ ᗰᗪ🍷🚩 Number Lookup*\n\n` +
-        `📱 *Number:* +${cleanNumber}\n` +
-        `🌍 *Country:* ${country} (${capital})\n` +
-        `🏙️ *Region/State:* ${region}\n` +
+        `📱 *Number:* ${pn.formatInternational()}\n` +
+        `🌍 *Country:* ${country} (+${pn.countryCallingCode})\n` +
         `📡 *Operator/Network:* ${operator}\n` +
-        `📍 *Network Area:* ${opRegion}`;
+        `📶 *Line type:* ${lineType}\n\n` +
+        `ℹ️ _Operator sirf prefix se pata chalta hai (MNP se alag ho sakta hai)._`;
 
       await extra.reply(resultText);
       await extra.react('✅');
