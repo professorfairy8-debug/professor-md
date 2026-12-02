@@ -135,7 +135,8 @@ async function viaRuhend(url, kind) {
 function reasonHint(errors) {
     const y = (errors || []).find(e => /^yt-dlp/i.test(e)) || '';
     if (/sign in|not a bot|cookies/i.test(y)) return '\n\n⚠️ YouTube ne server ko block kiya hai — Railway mein YT_COOKIES variable lagana hoga.';
-    if (/private|unavailable|removed|copyright|age/i.test(y)) return '\n\n⚠️ Ye video private/unavailable/age-restricted hai, koi doosri try karein.';
+    if (/unable to connect|enotfound|econnrefused|timed? ?out|network|proxy|getaddrinfo/i.test(y)) return '\n\n⚠️ Server ka internet/YouTube se connection nahi ho raha — thori der baad dobara try karein.';
+    if (/private video|video unavailable|this video is|has been removed|removed by|copyright|age[- ]restrict|confirm your age/i.test(y)) return '\n\n⚠️ Ye video private/unavailable/age-restricted hai, koi doosri try karein.';
     if (/max.?filesize|bari thi|too large/i.test(y)) return '\n\n⚠️ File bohat bari hai.';
     return '';
 }
