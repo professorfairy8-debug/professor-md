@@ -141,7 +141,7 @@ async function ytdlpToFile(url, kind = 'audio', { maxBytes = 95 * 1024 * 1024, t
     const args = [
         '--no-playlist', '--no-warnings', '--no-progress', '--no-part', '--no-mtime',
         '--force-ipv4', '--socket-timeout', '30', '--retries', '3', '--fragment-retries', '3',
-        '--js-runtimes', `node:${process.execPath}`,
+        '--js-runtimes', `node:${process.execPath}`, '--remote-components', 'ejs:github',
         '-f', format,
         '--max-filesize', String(maxBytes),
         '--print', 'title', '--no-simulate',
@@ -205,7 +205,7 @@ setTimeout(() => { ensureBinary().catch(e => console.error('[yt-dlp] prefetch fa
  */
 async function ytdlpJson(extraArgs, timeoutMs = 60000) {
     const eng = await ensureEngine();
-    const args = ['--no-warnings', '--skip-download', '--dump-json', '--force-ipv4', '--js-runtimes', `node:${process.execPath}`];
+    const args = ['--no-warnings', '--skip-download', '--dump-json', '--force-ipv4', '--js-runtimes', `node:${process.execPath}`, '--remote-components', 'ejs:github'];
     const ck = cookiesFile();
     if (ck) args.push('--cookies', ck);
     const out = await run(eng, [...args, ...extraArgs], timeoutMs);
