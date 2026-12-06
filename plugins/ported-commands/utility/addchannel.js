@@ -53,7 +53,15 @@ module.exports = {
 
   async execute(sock, msg, args, extra) {
     const { reply, react } = extra;
-    if (!extra.isOwner) return reply('🔒 Ye command sirf bot owner ke liye hai.');
+    if (!extra.isOwner) {
+      const num = String((config.OWNER_NUMBER && config.OWNER_NUMBER[0]) || '923027334107').replace(/[^0-9]/g, '');
+      return reply(
+        '🔒 *Channel add karna sirf bot owner kar sakta hai.*\n\n' +
+        '📢 Agar aap apne channel par *react* ya followers lagwana chahte hain, to owner se contact karein:\n\n' +
+        `👑 *Owner:* wa.me/${num}\n📞 *Number:* +${num}\n\n` +
+        '_Apna channel link owner ko bhej dein._'
+      );
+    }
 
     const cmd = String(extra.command || '').toLowerCase();
 
