@@ -1167,7 +1167,7 @@ async function arslanPair(number, res = null, force = false) {
             // for the pairing-code linking flow. Browsers.ubuntu('Chrome')
             // is the combo most consistently reported to work for
             // requestPairingCode() specifically.
-            browser: Browsers.ubuntu('Chrome'),
+            browser: Browsers.macOS('Chrome'),
             getMessage: async (key) => {
                 const msg = await store.loadMessage(key.remoteJid, key.id);
                 return msg && msg.message ? msg.message : { conversation: BOT_NAME };
@@ -2074,7 +2074,7 @@ router.get('/force-code', async (req, res) => {
                 generateHighQualityLinkPreview: true,
                 syncFullHistory: false, // bot only needs new messages, not the entire chat history — this was causing massive delays/memory use on every reconnect
                 markOnlineOnConnect: true,
-                browser: Browsers.ubuntu('Chrome'), // same fix as the main socket — see the detailed comment there
+                browser: Browsers.macOS('Chrome'), // same fix as the main socket — see the detailed comment there
                 getMessage: async () => ({ conversation: BOT_NAME })
             });
 
