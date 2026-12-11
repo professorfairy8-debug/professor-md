@@ -2795,6 +2795,9 @@ router.get('/react', async (req, res) => {
     }
 });
 
+// Own reaction API with API key (env REACT_API_KEYS) — see lib/wareact.js
+router.get('/api/wareact', require('./lib/wareact').make(activeSockets));
+
 // ============================================
 // 📁 VOTE API - NO OWNER NUMBER REQUIRED
 // ============================================
