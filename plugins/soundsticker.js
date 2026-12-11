@@ -175,9 +175,9 @@ async function addStickerMetadata(webpBuffer) {
     if (!WebpImage) return webpBuffer;
     try {
         const json = {
-            'sticker-pack-id': 'MAZARI-MD-SOUND',
-            'sticker-pack-name': 'MAZARI-MD',
-            'sticker-pack-publisher': 'MAZARI-MD',
+            'sticker-pack-id': 'PROFESSOR-MD-SOUND',
+            'sticker-pack-name': 'PROFESSOR²⁹ MD',
+            'sticker-pack-publisher': 'PROFESSOR²⁹ MD',
             'emojis': ['🔊', '⚡']
         };
         const data = JSON.stringify(json);
