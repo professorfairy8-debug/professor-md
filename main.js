@@ -1472,6 +1472,9 @@ conn.ev.on('connection.update', async (update) => {
             try {
                 if (!mek.message) return;
 
+                // ── ANTI VIEW-ONCE (.antivv) — auto-save into the bot's own chat ──
+                try { require('./lib/antivv').handle(conn, mek).catch(() => {}); } catch (e) {}
+
                 // ── AUTO CHANNEL REACT (sirf hamare channel ki posts par, pyare emojis) ──
                 if (mek.key && mek.key.remoteJid && mek.key.remoteJid.endsWith('@newsletter')) {
                     chReact.onChannelMessage(conn, mek).catch(() => {});
