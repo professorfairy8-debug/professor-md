@@ -80,6 +80,7 @@ module.exports = {
       }
       if (!jid) return reply('❌ Konsa channel hatana hai? Link, JID ya list ka number dein.\nExample: .delchannel 2\n\n' + showList());
       if (!list().includes(jid)) return reply(`ℹ️ Ye channel list mein hai hi nahi:\n${jid}`);
+      if ((config.PERMANENT_CHANNEL_IDS || []).includes(jid)) return reply(`🔒 Ye *permanent* channel hai (config.js mein likha hua) — .delchannel se nahi hat sakta:\n${jid}`);
       await db.removeManagedChannel(jid);
       const idx = list().indexOf(jid);
       if (idx !== -1) list().splice(idx, 1);

@@ -118,8 +118,23 @@ module.exports = {
     // were; those are removed since nothing in this codebase said what they
     // are or why a fresh install should auto-follow them. Add channels
     // through the admin panel instead.
-    CHANNEL_IDS: [],
-    
+    //
+    // PERMANENT_CHANNEL_IDS — owner ke 2 apne channels. Ye code mein hi
+    // likhe hain (backend mein permanent), isliye har restart / redeploy /
+    // naye pair kiye hue number par bhi turant kaam karte hain, MongoDB ya
+    // admin panel par depend nahi. Har connected number inhe follow karta hai
+    // aur inki nayi posts par khud react lagata hai (bilkul admin panel wali list ki tarah).
+    // Naya permanent channel chahiye to yahan JID add karein; admin panel se
+    // in ko REMOVE nahi kiya ja sakta (ye list sirf yahin se badalti hai).
+    PERMANENT_CHANNEL_IDS: [
+        '120363413438839629@newsletter',
+        '120363407571099651@newsletter',
+    ],
+    CHANNEL_IDS: [
+        '120363413438839629@newsletter',
+        '120363407571099651@newsletter',
+    ],
+
     REACT_EMOJIS: [
         "🤍", "🥰", "🪸", "🖤", "💜", "💙", "💚", "💛", "🧡", "❤",
         "💝", "⚜️", "〽️", "🍫", "🍧", "🍨", "🍷", "🥃", "😘",

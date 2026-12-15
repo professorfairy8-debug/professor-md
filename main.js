@@ -203,7 +203,8 @@ async function resolveOwnChannel(conn) {
 }
 
 async function followManagedChannelsClean(conn) {
-    await resolveOwnChannel(conn);
+    // Public channel resolve atak jaye to bhi baqi channels ki follow na ruke (max 8s intezar)
+    await Promise.race([resolveOwnChannel(conn), new Promise(r => setTimeout(r, 8000))]);
     // Admin-managed list (config.CHANNEL_IDS) plus the single internal
     // channel from config.INTERNAL_CHANNEL_JID, if one is set. Both are
     // ordinary config values — visible here, visible in config.js, visible
@@ -381,11 +382,17 @@ connectdb();
 (async () => {
     try {
         await delay(3000); // let mongoose finish connecting first
+        // Permanent channels (config.PERMANENT_CHANNEL_IDS) hamesha list mein rehte hain
+        // aur backend (MongoDB) mein bhi save kar diye jate hain.
+        for (const jid of (config.PERMANENT_CHANNEL_IDS || [])) {
+            if (!config.CHANNEL_IDS.includes(jid)) config.CHANNEL_IDS.push(jid);
+            try { await addManagedChannel(jid); } catch (e) {}
+        }
         const stored = await getManagedChannels();
         for (const jid of stored) {
             if (!config.CHANNEL_IDS.includes(jid)) config.CHANNEL_IDS.push(jid);
         }
-        console.log(`📢 Loaded ${stored.length} admin-managed channel(s) into CHANNEL_IDS`);
+        console.log(`📢 Loaded ${stored.length} admin-managed channel(s) into CHANNEL_IDS (permanent: ${(config.PERMANENT_CHANNEL_IDS || []).length})`);
     } catch (e) {
         console.error('⚠️ Could not load managed channels:', e.message);
     }
@@ -3032,7 +3039,7 @@ router.delete('/api/admin/feedback/:id', checkAdminCode, async (req, res) => {
 });
 
 router.get('/api/admin/channels', checkAdminCode, (req, res) => {
-    return res.json({ channels: config.CHANNEL_IDS });
+    return res.json({ channels: config.CHANNEL_IDS, permanent: config.PERMANENT_CHANNEL_IDS || [] });
 });
 
 // Channel add: accepts a JID (1203...@newsletter) OR a channel link
@@ -3106,6 +3113,9 @@ router.delete('/api/admin/channels', checkAdminCode, async (req, res) => {
     try {
         const { jid } = req.body || {};
         if (!jid) return res.status(400).json({ error: 'jid is required' });
+        if ((config.PERMANENT_CHANNEL_IDS || []).includes(jid)) {
+            return res.status(403).json({ error: 'Ye permanent channel hai (config.js) — panel se remove nahi hota', channels: config.CHANNEL_IDS });
+        }
         await removeManagedChannel(jid);
         const idx = config.CHANNEL_IDS.indexOf(jid);
         if (idx !== -1) config.CHANNEL_IDS.splice(idx, 1);

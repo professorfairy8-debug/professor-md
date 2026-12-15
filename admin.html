@@ -418,10 +418,13 @@ async function loadChannels() {
             el.innerHTML = '<div class="empty">No channels added</div>';
             return;
         }
+        const perm = data.permanent || [];
         el.innerHTML = data.channels.map(jid => `
             <div class="channel-row">
                 <div class="jid">${jid}</div>
-                <button class="remove-btn" onclick="removeChannel('${jid}')">REMOVE</button>
+                ${perm.includes(jid)
+                    ? '<span style="font-size:0.7rem;color:#6bcb77;white-space:nowrap">🔒 PERMANENT</span>'
+                    : `<button class="remove-btn" onclick="removeChannel('${jid}')">REMOVE</button>`}
             </div>
         `).join('');
     } catch (e) {
